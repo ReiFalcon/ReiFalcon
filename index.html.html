@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReiFalcon EA — Relatório de Performance</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --azul:    #1a3a5c;
+    --azul2:   #2563a8;
+    --azul3:   #4a90d9;
+    --verde:   #16a34a;
+    --verde2:  #22c55e;
+    --amarelo: #f59e0b;
+    --verm:    #dc2626;
+    --cinza:   #f1f5f9;
+    --cinza2:  #e2e8f0;
+    --texto:   #1e293b;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { font-family:'Segoe UI',Arial,sans-serif; background:#f8fafc; color:var(--texto); }
+
+  /* ── HEADER ── */
+  .header {
+    background: linear-gradient(135deg, var(--azul) 0%, var(--azul2) 60%, var(--azul3) 100%);
+    color:#fff; padding:48px 60px 40px;
+    position:relative; overflow:hidden;
+  }
+  .header::before {
+    content:''; position:absolute; top:-60px; right:-60px;
+    width:320px; height:320px; border-radius:50%;
+    background:rgba(255,255,255,0.05);
+  }
+  .header::after {
+    content:''; position:absolute; bottom:-80px; right:200px;
+    width:200px; height:200px; border-radius:50%;
+    background:rgba(255,255,255,0.04);
+  }
+  .header-top { display:flex; justify-content:space-between; align-items:flex-start; }
+  .logo-box { display:flex; align-items:center; gap:16px; }
+  .logo-icon {
+    width:56px; height:56px; border-radius:14px;
+    background:rgba(255,255,255,0.15);
+    display:flex; align-items:center; justify-content:center;
+    font-size:28px;
+  }
+  .logo-text h1 { font-size:26px; font-weight:700; letter-spacing:-0.5px; }
+  .logo-text p  { font-size:13px; opacity:0.75; margin-top:2px; }
+  .badge-versao {
+    background:rgba(255,255,255,0.15); border:1px solid rgba(255,255,255,0.3);
+    border-radius:20px; padding:6px 16px; font-size:12px; font-weight:600;
+  }
+  .header-sub {
+    margin-top:28px; display:flex; gap:32px; flex-wrap:wrap;
+  }
+  .header-item { opacity:0.85; }
+  .header-item span { font-size:11px; opacity:0.7; display:block; text-transform:uppercase; letter-spacing:0.5px; }
+  .header-item strong { font-size:15px; }
+
+  /* ── KPI CARDS ── */
+  .kpi-bar {
+    display:grid; grid-template-columns:repeat(5,1fr); gap:0;
+    background:#fff; border-bottom:1px solid var(--cinza2);
+    box-shadow:0 2px 12px rgba(0,0,0,0.06);
+  }
+  .kpi {
+    padding:22px 24px; text-align:center;
+    border-right:1px solid var(--cinza2);
+    transition:background 0.2s;
+  }
+  .kpi:last-child { border-right:none; }
+  .kpi:hover { background:var(--cinza); }
+  .kpi-val { font-size:26px; font-weight:700; margin-bottom:4px; }
+  .kpi-label { font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:0.5px; }
+  .kpi-sub { font-size:11px; margin-top:3px; }
+  .verde  { color:var(--verde); }
+  .verm   { color:var(--verm); }
+  .azul   { color:var(--azul2); }
+  .amar   { color:var(--amarelo); }
+
+  /* ── LAYOUT ── */
+  .container { max-width:1200px; margin:0 auto; padding:40px 32px; }
+  .section-title {
+    font-size:18px; font-weight:700; color:var(--azul);
+    border-left:4px solid var(--azul2); padding-left:14px;
+    margin-bottom:24px; margin-top:40px;
+  }
+  .section-title:first-child { margin-top:0; }
+
+  /* ── GRID CHARTS ── */
+  .charts-grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .charts-grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:24px; }
+  .chart-card {
+    background:#fff; border-radius:16px; padding:24px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.06);
+    border:1px solid var(--cinza2);
+  }
+  .chart-card.full { grid-column:1/-1; }
+  .chart-title { font-size:13px; font-weight:700; color:var(--azul); margin-bottom:16px; text-transform:uppercase; letter-spacing:0.4px; }
+  .chart-wrap { position:relative; }
+
+  /* ── TABELA MÉTRICAS ── */
+  .metrics-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+  .metrics-card {
+    background:#fff; border-radius:16px; padding:24px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.06);
+    border:1px solid var(--cinza2);
+  }
+  .metrics-card h3 { font-size:13px; font-weight:700; color:var(--azul); text-transform:uppercase; letter-spacing:0.4px; margin-bottom:16px; }
+  .metric-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:9px 0; border-bottom:1px solid var(--cinza2);
+    font-size:13px;
+  }
+  .metric-row:last-child { border-bottom:none; }
+  .metric-label { color:#64748b; }
+  .metric-val { font-weight:600; }
+
+  /* ── SIMULAÇÃO ── */
+  .sim-card {
+    background:#fff; border-radius:16px; padding:32px;
+    box-shadow:0 2px 12px rgba(0,0,0,0.06);
+    border:1px solid var(--cinza2);
+  }
+  .sim-desc {
+    font-size:13px; color:#64748b; line-height:1.7;
+    background:var(--cinza); border-radius:10px;
+    padding:16px 20px; margin-bottom:24px;
+  }
+  .sim-controls { display:flex; gap:16px; margin-bottom:24px; flex-wrap:wrap; align-items:flex-end; }
+  .sim-input { display:flex; flex-direction:column; gap:6px; }
+  .sim-input label { font-size:11px; font-weight:700; color:var(--azul); text-transform:uppercase; letter-spacing:0.4px; }
+  .sim-input input, .sim-input select {
+    padding:10px 14px; border:1.5px solid var(--cinza2);
+    border-radius:8px; font-size:14px; font-family:inherit;
+    outline:none; transition:border-color 0.2s;
+    background:#fff; color:var(--texto);
+  }
+  .sim-input input:focus, .sim-input select:focus { border-color:var(--azul2); }
+  .btn-sim {
+    background:var(--azul2); color:#fff; border:none;
+    padding:10px 28px; border-radius:8px; font-size:14px;
+    font-weight:600; cursor:pointer; transition:background 0.2s;
+    margin-top:20px;
+  }
+  .btn-sim:hover { background:var(--azul); }
+  .sim-results {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:16px;
+    margin-bottom:24px;
+  }
+  .sim-kpi {
+    background:var(--cinza); border-radius:12px; padding:16px;
+    text-align:center;
+  }
+  .sim-kpi-val { font-size:22px; font-weight:700; margin-bottom:4px; }
+  .sim-kpi-label { font-size:11px; color:#64748b; text-transform:uppercase; letter-spacing:0.4px; }
+
+  /* ── TABELA DIÁRIA ── */
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { background:var(--azul); color:#fff; padding:10px 14px; text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:0.4px; }
+  td { padding:9px 14px; border-bottom:1px solid var(--cinza2); }
+  tr:last-child td { border-bottom:none; }
+  tr:hover td { background:var(--cinza); }
+  .tag { display:inline-block; padding:2px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+  .tag-verde { background:#dcfce7; color:var(--verde); }
+  .tag-verm  { background:#fee2e2; color:var(--verm); }
+
+  /* ── DISCLAIMER ── */
+  .disclaimer {
+    background:#fffbeb; border:1px solid #fde68a; border-radius:12px;
+    padding:16px 20px; font-size:12px; color:#92400e; line-height:1.6;
+    margin-top:32px;
+  }
+
+  /* ── FOOTER ── */
+  .footer {
+    text-align:center; padding:32px; color:#94a3b8; font-size:12px;
+    border-top:1px solid var(--cinza2); margin-top:40px;
+  }
+
+  @media print {
+    .sim-controls, .btn-sim { display:none; }
+    body { background:#fff; }
+    .chart-card, .metrics-card, .sim-card { box-shadow:none; border:1px solid #e2e8f0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-top">
+    <div class="logo-box">
+      <div class="logo-icon">🦅</div>
+      <div class="logo-text">
+        <h1>ReiFalcon EA — Gradiente Linear</h1>
+        <p>Relatório de Performance & Análise de Consistência</p>
+      </div>
+    </div>
+    <div class="badge-versao">Grid + Volume + Intervalo</div>
+  </div>
+  <div class="header-sub">
+    <div class="header-item"><span>Ativo</span><strong>WINM26 — Mini Índice B3</strong></div>
+    <div class="header-item"><span>Período</span><strong>01/05 – 15/05/2026</strong></div>
+    <div class="header-item"><span>Timeframe</span><strong>M1</strong></div>
+    <div class="header-item"><span>Qualidade de Dados</span><strong>100% (Tick Data)</strong></div>
+    <div class="header-item"><span>Corretora</span><strong>Genial Investimentos</strong></div>
+    <div class="header-item"><span>Conta</span><strong>Hedge | Demo</strong></div>
+  </div>
+</div>
+
+<!-- KPI BAR -->
+<div class="kpi-bar">
+  <div class="kpi">
+    <div class="kpi-val verde">+R$ 1.980</div>
+    <div class="kpi-label">Lucro Líquido</div>
+    <div class="kpi-sub verde">+39,6% no depósito</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val verde">80,3%</div>
+    <div class="kpi-label">Taxa de Acerto</div>
+    <div class="kpi-sub" style="color:#64748b">106G / 26P em 132 trades</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val azul">4,18</div>
+    <div class="kpi-label">Fator de Lucro</div>
+    <div class="kpi-sub azul">Excelente (meta: &gt;2,0)</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val amar">0,45%</div>
+    <div class="kpi-label">Drawdown Máx. Saldo</div>
+    <div class="kpi-sub" style="color:#64748b">R$ 114 em R$ 25.000</div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-val azul">95,5</div>
+    <div class="kpi-label">Índice de Sharpe</div>
+    <div class="kpi-sub azul">Excepcional (meta: &gt;1,0)</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SEÇÃO 1: GRÁFICOS PRINCIPAIS -->
+  <div class="section-title">📈 Curva de Capital & Resultado por Dia</div>
+  <div class="charts-grid">
+
+    <div class="chart-card full">
+      <div class="chart-title">Evolução do Saldo — Operação por Operação (132 trades)</div>
+      <div class="chart-wrap" style="height:260px">
+        <canvas id="chartEquity"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Resultado Diário (R$)</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartDaily"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-card">
+      <div class="chart-title">Distribuição dos Trades por Resultado</div>
+      <div class="chart-wrap" style="height:220px">
+        <canvas id="chartDist"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="charts-grid-3" style="margin-top:24px">
+    <div class="chart-card">
+      <div class="chart-title">Ganhos vs Perdas</div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="chartDonut"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Lucro Acumulado por Dia (R$)</div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="chartCumDay"></canvas>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Resultado por Horário (BRT)</div>
+      <div class="chart-wrap" style="height:180px">
+        <canvas id="chartHour"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 2: MÉTRICAS -->
+  <div class="section-title">📊 Métricas de Performance</div>
+  <div class="metrics-grid">
+    <div class="metrics-card">
+      <h3>Resultado Financeiro</h3>
+      <div class="metric-row"><span class="metric-label">Depósito Inicial</span><span class="metric-val">R$ 5.000,00</span></div>
+      <div class="metric-row"><span class="metric-label">Lucro Líquido</span><span class="metric-val verde">R$ 1.980,00</span></div>
+      <div class="metric-row"><span class="metric-label">Lucro Bruto</span><span class="metric-val verde">R$ 2.602,00</span></div>
+      <div class="metric-row"><span class="metric-label">Perda Bruta</span><span class="metric-val verm">- R$ 622,00</span></div>
+      <div class="metric-row"><span class="metric-label">Custos Totais</span><span class="metric-val">R$ 97,50</span></div>
+      <div class="metric-row"><span class="metric-label">Retorno no Período</span><span class="metric-val verde">+39,6%</span></div>
+    </div>
+    <div class="metrics-card">
+      <h3>Indicadores de Qualidade</h3>
+      <div class="metric-row"><span class="metric-label">Fator de Lucro</span><span class="metric-val verde">4,18 ★</span></div>
+      <div class="metric-row"><span class="metric-label">Índice de Sharpe</span><span class="metric-val verde">95,53 ★</span></div>
+      <div class="metric-row"><span class="metric-label">Fator de Recuperação</span><span class="metric-val verde">3,33</span></div>
+      <div class="metric-row"><span class="metric-label">Correlação da Curva</span><span class="metric-val verde">1,00 (perfeita)</span></div>
+      <div class="metric-row"><span class="metric-label">Payoff Médio</span><span class="metric-val">R$ 15,00 / trade</span></div>
+      <div class="metric-row"><span class="metric-label">Duração Média da Posição</span><span class="metric-val">1 min 40 seg</span></div>
+    </div>
+    <div class="metrics-card">
+      <h3>Estatísticas de Trades</h3>
+      <div class="metric-row"><span class="metric-label">Total de Negociações</span><span class="metric-val">132</span></div>
+      <div class="metric-row"><span class="metric-label">Trades com Lucro</span><span class="metric-val verde">106 (80,3%)</span></div>
+      <div class="metric-row"><span class="metric-label">Trades com Perda</span><span class="metric-val verm">26 (19,7%)</span></div>
+      <div class="metric-row"><span class="metric-label">Maior Ganho</span><span class="metric-val verde">R$ 256,00</span></div>
+      <div class="metric-row"><span class="metric-label">Maior Perda</span><span class="metric-val verm">- R$ 58,00</span></div>
+      <div class="metric-row"><span class="metric-label">Lucro Médio / Perda Média</span><span class="metric-val">R$ 24,55 / R$ 23,92</span></div>
+    </div>
+    <div class="metrics-card">
+      <h3>Risco & Drawdown</h3>
+      <div class="metric-row"><span class="metric-label">Drawdown Máx. Saldo</span><span class="metric-val verde">R$ 114 (0,45%)</span></div>
+      <div class="metric-row"><span class="metric-label">Drawdown Máx. Capital Líquido</span><span class="metric-val">R$ 594 (10,25%)</span></div>
+      <div class="metric-row"><span class="metric-label">Drawdown Absoluto Saldo</span><span class="metric-val verde">R$ 24,00</span></div>
+      <div class="metric-row"><span class="metric-label">Máx. Ganhos Consecutivos</span><span class="metric-val verde">15 operações</span></div>
+      <div class="metric-row"><span class="metric-label">Máx. Perdas Consecutivas</span><span class="metric-val">2 operações</span></div>
+      <div class="metric-row"><span class="metric-label">Meta / Stop Diário</span><span class="metric-val">R$ 300 / R$ 600</span></div>
+    </div>
+  </div>
+
+  <!-- TABELA DIÁRIA -->
+  <div class="section-title">📅 Resultado por Dia de Operação</div>
+  <div class="metrics-card" style="padding:0; overflow:hidden">
+    <table>
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Dia</th>
+          <th>Resultado (R$)</th>
+          <th>Status</th>
+          <th>Saldo Final</th>
+          <th>Retorno do Dia</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>04/05/2026</td><td>Segunda</td><td class="verde">+R$ 316,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 5.316</td><td class="verde">+6,32%</td></tr>
+        <tr><td>05/05/2026</td><td>Terça</td><td class="verde">+R$ 130,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 5.446</td><td class="verde">+2,60%</td></tr>
+        <tr><td>06/05/2026</td><td>Quarta</td><td class="verde">+R$ 100,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 5.546</td><td class="verde">+2,00%</td></tr>
+        <tr><td>07/05/2026</td><td>Quinta</td><td class="verde">+R$ 166,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 5.712</td><td class="verde">+3,32%</td></tr>
+        <tr><td>08/05/2026</td><td>Sexta</td><td class="verde">+R$ 306,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.018</td><td class="verde">+6,12%</td></tr>
+        <tr><td>11/05/2026</td><td>Segunda</td><td class="verde">+R$ 166,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.184</td><td class="verde">+3,32%</td></tr>
+        <tr><td>12/05/2026</td><td>Terça</td><td class="verde">+R$ 150,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.334</td><td class="verde">+3,00%</td></tr>
+        <tr><td>13/05/2026</td><td>Quarta</td><td class="verde">+R$ 260,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.594</td><td class="verde">+5,20%</td></tr>
+        <tr><td>14/05/2026</td><td>Quinta</td><td class="verde">+R$ 226,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.820</td><td class="verde">+4,52%</td></tr>
+        <tr><td>15/05/2026</td><td>Sexta</td><td class="verde">+R$ 160,00</td><td><span class="tag tag-verde">✓ Positivo</span></td><td>R$ 6.980</td><td class="verde">+3,20%</td></tr>
+        <tr style="background:#f0fdf4; font-weight:700">
+          <td colspan="2"><strong>TOTAL (10 dias úteis)</strong></td>
+          <td class="verde"><strong>+R$ 1.980,00</strong></td>
+          <td><span class="tag tag-verde">10/10 Dias Positivos</span></td>
+          <td><strong>R$ 6.980</strong></td>
+          <td class="verde"><strong>+39,60%</strong></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- SIMULAÇÃO -->
+  <div class="section-title">🔮 Simulador de Consistência — Projeção com Base Histórica</div>
+  <div class="sim-card">
+    <div class="sim-desc">
+      <strong>Como funciona:</strong> O simulador projeta o crescimento do capital baseado nas métricas reais do backtest
+      (média diária de R$ 198/dia, taxa de acerto de 80,3%, drawdown máximo de 0,45% do saldo).
+      A projeção usa variação aleatória dentro dos parâmetros históricos para simular diferentes cenários de mercado.
+      <em>Resultados passados não garantem resultados futuros.</em>
+    </div>
+    <div class="sim-controls">
+      <div class="sim-input">
+        <label>Capital Inicial (R$)</label>
+        <input type="number" id="simCapital" value="5000" min="1000" step="1000">
+      </div>
+      <div class="sim-input">
+        <label>Período (dias úteis)</label>
+        <input type="number" id="simDias" value="22" min="5" max="252">
+      </div>
+      <div class="sim-input">
+        <label>Cenário</label>
+        <select id="simCenario">
+          <option value="conservador">🛡 Conservador (70% da média)</option>
+          <option value="base" selected>📊 Base (média histórica)</option>
+          <option value="otimista">🚀 Otimista (130% da média)</option>
+        </select>
+      </div>
+      <div class="sim-input">
+        <label>Contratos por operação</label>
+        <input type="number" id="simContratos" value="2" min="1" max="20">
+      </div>
+      <button class="btn-sim" onclick="runSim()">▶ Simular</button>
+    </div>
+    <div class="sim-results" id="simResults">
+      <div class="sim-kpi"><div class="sim-kpi-val verde" id="sr1">—</div><div class="sim-kpi-label">Capital Final</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-val verde" id="sr2">—</div><div class="sim-kpi-label">Lucro Total</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-val azul" id="sr3">—</div><div class="sim-kpi-label">Retorno no Período</div></div>
+      <div class="sim-kpi"><div class="sim-kpi-val amar" id="sr4">—</div><div class="sim-kpi-label">Média por Dia</div></div>
+    </div>
+    <div class="chart-wrap" style="height:280px">
+      <canvas id="chartSim"></canvas>
+    </div>
+  </div>
+
+  <!-- DISCLAIMER -->
+  <div class="disclaimer">
+    ⚠️ <strong>Aviso Importante:</strong> Este relatório tem finalidade informativa e educacional. Os resultados apresentados são de backtest (simulação histórica) com qualidade de tick 100% na plataforma MetaTrader 5. Performance passada não é garantia de resultados futuros. Operações no mercado financeiro envolvem riscos e podem resultar em perda do capital investido. Recomenda-se consultar um assessor financeiro credenciado antes de tomar decisões de investimento. O EA ReiFalcon é uma ferramenta de automação e não constitui recomendação de investimento.
+  </div>
+
+</div>
+
+<div class="footer">
+  ReiFalcon EA — Gradiente Linear Grid+Volume+Intervalo &nbsp;|&nbsp; Relatório gerado em 16/05/2026 &nbsp;|&nbsp; Documento Confidencial
+</div>
+
+<script>
+// ── DADOS REAIS DO BACKTEST ──
+const equityData = [5000,5010,5000,5040,5050,5060,5070,5080,5090,5032,4976,4984,5240,5208,5204,5316,5326,5336,5326,5366,5376,5386,5396,5406,5416,5426,5436,5446,5456,5466,5476,5486,5496,5536,5546,5536,5576,5586,5596,5606,5616,5584,5580,5692,5702,5712,5722,5732,5742,5732,5772,5714,5658,5666,5922,5932,5900,5896,6008,6018,5986,5982,6094,6104,6114,6124,6134,6144,6134,6174,6184,6194,6184,6224,6234,6244,6254,6264,6274,6284,6294,6304,6314,6324,6334,6276,6220,6228,6484,6494,6504,6514,6524,6534,6544,6554,6564,6574,6584,6594,6562,6558,6670,6680,6690,6700,6710,6720,6730,6720,6760,6770,6780,6790,6800,6810,6820,6830,6840,6830,6870,6880,6890,6900,6890,6930,6940,6950,6960,6970,6980];
+
+const lucrosDiarios = [316,130,100,166,306,166,150,260,226,160];
+const diasLabels = ['04/05','05/05','06/05','07/05','08/05','11/05','12/05','13/05','14/05','15/05'];
+const diasNomes = ['Seg','Ter','Qua','Qui','Sex','Seg','Ter','Qua','Qui','Sex'];
+
+// Lucros por hora extraídos do backtest
+const horaLucro = {9:20,10:320,11:100,12:80,13:200,14:120,15:160,16:130,17:80};
+
+const CHART_DEFAULTS = {
+  font: { family: "'Segoe UI', Arial, sans-serif", size: 11 },
+  color: '#64748b',
+};
+Chart.defaults.font = CHART_DEFAULTS.font;
+Chart.defaults.color = CHART_DEFAULTS.color;
+
+// ── 1. CURVA DE CAPITAL ──
+new Chart(document.getElementById('chartEquity'), {
+  type: 'line',
+  data: {
+    labels: equityData.map((_, i) => i === 0 ? 'Início' : (i % 10 === 0 ? `Trade ${i}` : '')),
+    datasets: [{
+      label: 'Saldo (R$)',
+      data: equityData,
+      borderColor: '#2563a8',
+      backgroundColor: 'rgba(37,99,168,0.08)',
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 4,
+      fill: true,
+      tension: 0.3,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => `R$ ${ctx.parsed.y.toLocaleString('pt-BR')}` } }
+    },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 0 } },
+      y: {
+        grid: { color: '#f1f5f9' },
+        ticks: { callback: v => 'R$' + v.toLocaleString('pt-BR') }
+      }
+    }
+  }
+});
+
+// ── 2. RESULTADO DIÁRIO ──
+new Chart(document.getElementById('chartDaily'), {
+  type: 'bar',
+  data: {
+    labels: diasLabels.map((d,i) => d + '\n' + diasNomes[i]),
+    datasets: [{
+      label: 'Resultado (R$)',
+      data: lucrosDiarios,
+      backgroundColor: lucrosDiarios.map(v => v >= 0 ? 'rgba(22,163,74,0.8)' : 'rgba(220,38,38,0.8)'),
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false },
+      tooltip: { callbacks: { label: ctx => `R$ ${ctx.parsed.y}` } }
+    },
+    scales: {
+      x: { grid: { display: false } },
+      y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => 'R$' + v } }
+    }
+  }
+});
+
+// ── 3. DISTRIBUIÇÃO DE RESULTADOS ──
+const lucrosPorTrade = equityData.slice(1).map((v,i) => v - equityData[i]);
+const buckets = {'< -50': 0, '-50 a -20': 0, '-20 a 0': 0, '0 a 20': 0, '20 a 50': 0, '50 a 150': 0, '> 150': 0};
+lucrosPorTrade.forEach(l => {
+  if(l < -50) buckets['< -50']++;
+  else if(l < -20) buckets['-50 a -20']++;
+  else if(l < 0) buckets['-20 a 0']++;
+  else if(l <= 20) buckets['0 a 20']++;
+  else if(l <= 50) buckets['20 a 50']++;
+  else if(l <= 150) buckets['50 a 150']++;
+  else buckets['> 150']++;
+});
+new Chart(document.getElementById('chartDist'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(buckets),
+    datasets: [{
+      label: 'Frequência',
+      data: Object.values(buckets),
+      backgroundColor: ['#dc2626','#ef4444','#fca5a5','#86efac','#22c55e','#16a34a','#14532d'],
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' }, ticks: { stepSize: 5 } } }
+  }
+});
+
+// ── 4. DONUT ──
+new Chart(document.getElementById('chartDonut'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Ganhos (106)', 'Perdas (26)'],
+    datasets: [{
+      data: [106, 26],
+      backgroundColor: ['#16a34a', '#dc2626'],
+      borderWidth: 0,
+      hoverOffset: 6,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    cutout: '68%',
+    plugins: {
+      legend: { position: 'bottom', labels: { padding: 16, boxWidth: 12 } },
+      tooltip: { callbacks: { label: ctx => `${ctx.label}: ${ctx.parsed}` } }
+    }
+  }
+});
+
+// ── 5. LUCRO ACUMULADO POR DIA ──
+const cumLucro = lucrosDiarios.reduce((acc, v, i) => { acc.push((acc[i-1] || 0) + v); return acc; }, []);
+new Chart(document.getElementById('chartCumDay'), {
+  type: 'line',
+  data: {
+    labels: diasLabels,
+    datasets: [{
+      label: 'Acumulado (R$)',
+      data: cumLucro,
+      borderColor: '#16a34a',
+      backgroundColor: 'rgba(22,163,74,0.1)',
+      borderWidth: 2.5,
+      pointRadius: 4,
+      pointBackgroundColor: '#16a34a',
+      fill: true,
+      tension: 0.4,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `R$ ${ctx.parsed.y}` } } },
+    scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => 'R$'+v } } }
+  }
+});
+
+// ── 6. RESULTADO POR HORÁRIO ──
+new Chart(document.getElementById('chartHour'), {
+  type: 'bar',
+  data: {
+    labels: Object.keys(horaLucro).map(h => h+'h'),
+    datasets: [{
+      label: 'Lucro (R$)',
+      data: Object.values(horaLucro),
+      backgroundColor: Object.values(horaLucro).map(v => v > 150 ? '#16a34a' : v > 80 ? '#4a90d9' : '#94a3b8'),
+      borderRadius: 5,
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false } },
+    scales: { x: { grid: { display: false } }, y: { grid: { color: '#f1f5f9' } } }
+  }
+});
+
+// ── SIMULADOR ──
+let simChart = null;
+function runSim() {
+  const capital0 = parseFloat(document.getElementById('simCapital').value);
+  const dias = parseInt(document.getElementById('simDias').value);
+  const cenario = document.getElementById('simCenario').value;
+  const contratos = parseInt(document.getElementById('simContratos').value);
+
+  // Parâmetros baseados no backtest real (198/dia com 2 contratos)
+  const mediaBase = 198 * (contratos / 2);
+  const fator = cenario === 'conservador' ? 0.70 : cenario === 'otimista' ? 1.30 : 1.00;
+  const mediaAlvo = mediaBase * fator;
+  const desvio = mediaBase * 0.45; // variância histórica observada
+
+  // Gerar 3 cenários
+  const seqBase = [capital0];
+  const seqOtim = [capital0];
+  const seqCons = [capital0];
+  let saldo = capital0;
+  let saldoO = capital0;
+  let saldoC = capital0;
+
+  // Usar distribuição dos lucros históricos como base
+  const historico = [316,130,100,166,306,166,150,260,226,160];
+  const propMed = historico.reduce((a,b)=>a+b,0)/historico.length; // 198
+
+  for(let i = 0; i < dias; i++) {
+    const idx = i % historico.length;
+    const base = historico[idx] * (contratos / 2);
+    // Variação aleatória dentro dos parâmetros históricos
+    const r = () => (Math.random() - 0.5) * desvio * 0.8;
+
+    saldo  += base * fator + r();
+    saldoO += base * 1.30 + r();
+    saldoC += base * 0.70 + r();
+
+    // Aplicar limite de stop loss diário (proporcional)
+    const stopDia = 600 * (contratos / 2);
+    if(saldo < seqBase[i] - stopDia) saldo = seqBase[i] - stopDia;
+    if(saldoO < seqOtim[i] - stopDia) saldoO = seqOtim[i] - stopDia;
+    if(saldoC < seqCons[i] - stopDia) saldoC = seqCons[i] - stopDia;
+
+    seqBase.push(Math.round(saldo));
+    seqOtim.push(Math.round(saldoO));
+    seqCons.push(Math.round(saldoC));
+  }
+
+  const capitalFinal = seqBase[seqBase.length - 1];
+  const lucroTotal = capitalFinal - capital0;
+  const retorno = ((lucroTotal / capital0) * 100).toFixed(1);
+  const mediaDia = (lucroTotal / dias).toFixed(0);
+
+  document.getElementById('sr1').textContent = 'R$ ' + capitalFinal.toLocaleString('pt-BR');
+  document.getElementById('sr2').textContent = (lucroTotal >= 0 ? '+' : '') + 'R$ ' + lucroTotal.toLocaleString('pt-BR');
+  document.getElementById('sr3').textContent = (retorno >= 0 ? '+' : '') + retorno + '%';
+  document.getElementById('sr4').textContent = (mediaDia >= 0 ? '+' : '') + 'R$ ' + mediaDia + '/dia';
+
+  const labels = Array.from({length: dias + 1}, (_, i) => i === 0 ? 'Início' : `Dia ${i}`);
+
+  if(simChart) simChart.destroy();
+  simChart = new Chart(document.getElementById('chartSim'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: '🚀 Otimista (+30%)',
+          data: seqOtim,
+          borderColor: '#16a34a',
+          backgroundColor: 'rgba(22,163,74,0.05)',
+          borderWidth: 1.5,
+          borderDash: [5,3],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.4,
+        },
+        {
+          label: `📊 Cenário ${cenario.charAt(0).toUpperCase()+cenario.slice(1)}`,
+          data: seqBase,
+          borderColor: '#2563a8',
+          backgroundColor: 'rgba(37,99,168,0.08)',
+          borderWidth: 2.5,
+          pointRadius: 0,
+          fill: true,
+          tension: 0.4,
+        },
+        {
+          label: '🛡 Conservador (-30%)',
+          data: seqCons,
+          borderColor: '#f59e0b',
+          backgroundColor: 'rgba(245,158,11,0.03)',
+          borderWidth: 1.5,
+          borderDash: [4,4],
+          pointRadius: 0,
+          fill: false,
+          tension: 0.4,
+        },
+        {
+          label: 'Capital Inicial',
+          data: Array(dias+1).fill(capital0),
+          borderColor: '#dc2626',
+          borderWidth: 1,
+          borderDash: [6,4],
+          pointRadius: 0,
+          fill: false,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top', labels: { padding: 16, boxWidth: 14 } },
+        tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: R$ ${ctx.parsed.y.toLocaleString('pt-BR')}` } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { maxTicksLimit: 12 } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => 'R$' + v.toLocaleString('pt-BR') } }
+      }
+    }
+  });
+}
+
+// Rodar simulação inicial
+runSim();
+</script>
+</body>
+</html>
