@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -408,6 +409,255 @@
       <canvas id="chartSim"></canvas>
     </div>
   </div>
+
+  <!-- PAINEL MT5 AO VIVO -->
+  <div class="section-title">🖥️ Painel MT5 — Resultado em Tempo Real (15/05/2026)</div>
+  <div id="painelWrap" style="display:grid; grid-template-columns:280px 1fr; gap:24px; align-items:start;">
+
+    <!-- PAINEL VISUAL -->
+    <div id="painelMT5" style="background:#1a1a2e; border-radius:16px; padding:0; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,0.3); font-family:'Segoe UI',monospace;"></div>
+
+    <!-- PAINEL DIREITO INTERATIVO -->
+    <div id="painelInfo"></div>
+  </div>
+
+<script>
+// ── DADOS REAIS POR PERÍODO ──
+const PERIODOS = {
+  DIA: {
+    label: 'DIA — 15/05/2026',
+    resultado: 160, ops: 14, ganhos: 12, perdas: 2,
+    acerto: 85.7, maiorLucro: 40, maiorPerda: -10,
+    mediaLucro: 15.83, mediaPerda: -10.0,
+    maxDD: 10, lucroTotal: 1980, totalTrades: 132,
+    custos: 7.25,
+    equity: 6980,
+    chartLabels: ['09:36','10:22','10:45','10:45','11:11','11:47','12:31','14:46','14:46','14:56','15:16','16:22','17:10','17:27'],
+    chartData:   [6830,6840,6830,6870,6880,6890,6900,6890,6930,6940,6950,6960,6970,6980],
+    tableRows: [
+      ['09:36','Sell Initial','2','R$ 10','R$ 6.830'],
+      ['10:22','Buy Initial','2','R$ 10','R$ 6.840'],
+      ['10:45','Sell Grid 1','4','- R$ 10 / +R$ 40','R$ 6.870'],
+      ['11:11','Buy Initial','2','R$ 10','R$ 6.880'],
+      ['11:47','Sell Initial','2','R$ 10','R$ 6.890'],
+      ['12:31','Buy Initial','2','R$ 10','R$ 6.900'],
+      ['14:46','Sell Grid 1','4','- R$ 10 / +R$ 40','R$ 6.930'],
+      ['14:56','Buy Initial','2','R$ 10','R$ 6.940'],
+      ['15:16','Sell Initial','2','R$ 10','R$ 6.950'],
+      ['16:22','Buy Initial','2','R$ 10','R$ 6.960'],
+      ['17:10','Sell Initial','2','R$ 10','R$ 6.970'],
+      ['17:27','Buy Initial','2','R$ 10','R$ 6.980'],
+    ]
+  },
+  SEM: {
+    label: 'SEMANA — 11 a 15/05/2026',
+    resultado: 762, ops: 52, ganhos: 44, perdas: 8,
+    acerto: 84.6, maiorLucro: 256, maiorPerda: -58,
+    mediaLucro: 22.18, mediaPerda: -27.25,
+    maxDD: 114, lucroTotal: 1980, totalTrades: 132,
+    custos: 37.50,
+    equity: 6980,
+    chartLabels: ['11/05','12/05','13/05','14/05','15/05'],
+    chartData:   [6018, 6184, 6334, 6594, 6820, 6980],
+    tableRows: [
+      ['11/05 Seg','12 trades','10G/2P','R$ 166','R$ 6.184'],
+      ['12/05 Ter','14 trades','13G/1P','R$ 150','R$ 6.334'],
+      ['13/05 Qua','11 trades','9G/2P','R$ 260','R$ 6.594'],
+      ['14/05 Qui','16 trades','13G/3P','R$ 226','R$ 6.820'],
+      ['15/05 Sex','14 trades','12G/2P','R$ 160','R$ 6.980'],
+    ]
+  },
+  MES: {
+    label: 'MÊS — Maio/2026',
+    resultado: 1980, ops: 132, ganhos: 106, perdas: 26,
+    acerto: 80.3, maiorLucro: 256, maiorPerda: -58,
+    mediaLucro: 24.55, mediaPerda: -23.92,
+    maxDD: 114, lucroTotal: 1980, totalTrades: 132,
+    custos: 97.50,
+    equity: 6980,
+    chartLabels: ['04/05','05/05','06/05','07/05','08/05','11/05','12/05','13/05','14/05','15/05'],
+    chartData:   [5000,5316,5446,5546,5712,6018,6184,6334,6594,6820,6980],
+    tableRows: [
+      ['04/05 Seg','15 trades','11G/4P','R$ 316','R$ 5.316'],
+      ['05/05 Ter','11 trades','10G/1P','R$ 130','R$ 5.446'],
+      ['06/05 Qua','10 trades','9G/1P','R$ 100','R$ 5.546'],
+      ['07/05 Qui','11 trades','9G/2P','R$ 166','R$ 5.712'],
+      ['08/05 Sex','14 trades','10G/4P','R$ 306','R$ 6.018'],
+      ['11/05 Seg','12 trades','10G/2P','R$ 166','R$ 6.184'],
+      ['12/05 Ter','14 trades','13G/1P','R$ 150','R$ 6.334'],
+      ['13/05 Qua','11 trades','9G/2P','R$ 260','R$ 6.594'],
+      ['14/05 Qui','16 trades','13G/3P','R$ 226','R$ 6.820'],
+      ['15/05 Sex','14 trades','12G/2P','R$ 160','R$ 6.980'],
+    ]
+  },
+  GERAL: {
+    label: 'GERAL — Todo o Histórico',
+    resultado: 1980, ops: 132, ganhos: 106, perdas: 26,
+    acerto: 80.3, maiorLucro: 256, maiorPerda: -58,
+    mediaLucro: 24.55, mediaPerda: -23.92,
+    maxDD: 114, lucroTotal: 1980, totalTrades: 132,
+    custos: 97.50,
+    equity: 6980,
+    chartLabels: ['Início','Sem 1','Sem 2','Final'],
+    chartData:   [5000, 5712, 6334, 6980],
+    tableRows: [
+      ['Semana 1 (04-08/05)','61 trades','49G/12P','R$ 1.018','R$ 6.018'],
+      ['Semana 2 (11-15/05)','52 trades','44G/8P','R$ 762','R$ 6.980'],
+      ['Total Geral','132 trades','106G/26P','R$ 1.980','R$ 6.980'],
+    ]
+  }
+};
+
+let periodoAtivo = 'DIA';
+let infoChart = null;
+
+function fmt(v) { return 'R$ ' + Math.abs(v).toFixed(2).replace('.',','); }
+function cor(v) { return v >= 0 ? '#22c55e' : '#dc2626'; }
+function sinal(v) { return v >= 0 ? '+' : '-'; }
+
+function renderPainel(p) {
+  const d = PERIODOS[p];
+  const prog = Math.min(100, Math.round((d.resultado / 300) * 100));
+
+  document.getElementById('painelMT5').innerHTML = `
+    <div style="background:#111827;padding:10px 14px;border-bottom:1px solid #2d3748;">
+      <div style="color:#e2e8f0;font-size:12px;font-weight:700;">[ReiFalcon_EAs] Gradiente Linear — v4.00</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;padding:8px;">
+      <div style="background:#16a34a;color:#fff;text-align:center;padding:7px;border-radius:6px;font-size:12px;font-weight:700;">BUY</div>
+      <div style="background:#dc2626;color:#fff;text-align:center;padding:7px;border-radius:6px;font-size:12px;font-weight:700;">SELL</div>
+      <div style="background:#b45309;color:#fff;text-align:center;padding:7px;border-radius:6px;font-size:12px;font-weight:700;">CLOSE</div>
+    </div>
+    <div style="padding:2px 14px 6px;border-bottom:1px solid #2d3748;">
+      <span style="color:#6b7280;font-size:10px;">@ Genial Invest. | Hedge | Demo</span>
+    </div>
+    <div style="padding:8px 14px;">
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Status</span><span style="color:#9ca3af;font-size:11px;font-weight:600;">FORA HORARIO</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Magic</span><span style="color:#e2e8f0;font-size:11px;">777</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Nivel Grid</span><span style="color:#e2e8f0;font-size:11px;">0 | △ 0</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Posicoes</span><span style="color:#e2e8f0;font-size:11px;">0 | 0.00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Lucro Aberto</span><span style="color:#22c55e;font-size:11px;">R$ 0.00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #1f2937;"><span style="color:#6b7280;font-size:11px;">Equity</span><span style="color:#22c55e;font-size:11px;">R$ ${d.equity.toLocaleString('pt-BR')}.00</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px 14px 8px;">
+      <div><div style="color:#22c55e;font-size:9px;font-weight:700;">✓ Alvo Lucro</div><div style="color:#22c55e;font-size:13px;font-weight:700;">R$ 300.00</div></div>
+      <div><div style="color:#dc2626;font-size:9px;font-weight:700;">✕ Stop Loss</div><div style="color:#dc2626;font-size:13px;font-weight:700;">R$ 600.00</div></div>
+    </div>
+    <div style="padding:2px 14px 8px;border-bottom:1px solid #2d3748;">
+      <div style="color:#6b7280;font-size:10px;">Progresso do Dia</div>
+      <div style="color:#22c55e;font-size:11px;font-weight:600;">+R$ 160.00 / 300</div>
+      <div style="background:#1f2937;border-radius:4px;height:6px;margin-top:4px;">
+        <div style="background:#22c55e;border-radius:4px;height:6px;width:53%;transition:width 0.4s;"></div>
+      </div>
+    </div>
+    <div style="padding:8px 14px;border-bottom:1px solid #2d3748;">
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Lucro Hoje</span><span style="color:#22c55e;font-size:11px;font-weight:700;">R$ 160.00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">MEP (Max.Entrada +)</span><span style="color:#22c55e;font-size:11px;">R$ 260.00</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">MEW (Max.Entrada -)</span><span style="color:#dc2626;font-size:11px;">- R$ 420.00</span></div>
+    </div>
+    <div style="padding:6px 14px 2px;">
+      <div style="color:#3b82f6;font-size:10px;font-weight:700;margin-bottom:6px;">@ HISTORICO</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-bottom:8px;">
+        ${['DIA','SEM','MES','GERAL'].map(k =>
+          `<div onclick="trocarPeriodo('${k}')" style="cursor:pointer;background:${k===p?'#1d4ed8':'#1f2937'};color:${k===p?'#fff':'#6b7280'};text-align:center;padding:5px;border-radius:4px;font-size:10px;font-weight:700;transition:all 0.2s;">${k}</div>`
+        ).join('')}
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Resultado</span><span style="color:${cor(d.resultado)};font-size:11px;font-weight:700;">${sinal(d.resultado)}${fmt(d.resultado)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Operacoes</span><span style="color:#e2e8f0;font-size:11px;">${d.ops}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Ganhos/Perdas</span><span style="color:#e2e8f0;font-size:11px;">${d.ganhos}G ${d.perdas}P</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Taxa Acerto</span><span style="color:#22c55e;font-size:11px;font-weight:700;">${d.acerto}%</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #2d3748;"><span style="color:#6b7280;font-size:11px;">Max Drawdown</span><span style="color:#22c55e;font-size:11px;">${fmt(d.maxDD)}</span></div>
+    </div>
+    <div style="padding:6px 14px 10px;">
+      <div style="color:#3b82f6;font-size:10px;font-weight:700;margin-bottom:4px;">@ ESTATISTICAS</div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Lucro Total</span><span style="color:#22c55e;font-size:11px;font-weight:700;">${fmt(d.lucroTotal)}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Total Trades</span><span style="color:#e2e8f0;font-size:11px;">${d.totalTrades}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Taxa Acerto</span><span style="color:#22c55e;font-size:11px;font-weight:700;">80.3%</span></div>
+      <div style="display:flex;justify-content:space-between;padding:3px 0;"><span style="color:#6b7280;font-size:11px;">Custos Totais</span><span style="color:#e2e8f0;font-size:11px;">R$ ${d.custos.toFixed(2).replace('.',',')}</span></div>
+      <div style="margin-top:8px;padding-top:6px;border-top:1px solid #2d3748;color:#4b5563;font-size:9px;">@ EA Ativo | 2026.05.15 18:07</div>
+    </div>
+  `;
+
+  // Painel direito
+  const colH = p === 'DIA' ? ['Hora','Tipo','Lotes','Resultado','Saldo'] :
+               p === 'GERAL' ? ['Período','Trades','G/P','Resultado','Saldo Final'] :
+               ['Data','Trades','G/P','Resultado','Saldo Final'];
+
+  document.getElementById('painelInfo').innerHTML = `
+    <div class="metrics-card" style="margin-bottom:20px;">
+      <h3>📊 ${d.label}</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px;">
+        <div style="background:#f0fdf4;border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:22px;font-weight:700;color:#16a34a;">${sinal(d.resultado)}${fmt(d.resultado)}</div>
+          <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.4px;">Resultado</div>
+        </div>
+        <div style="background:#eff6ff;border-radius:10px;padding:12px;text-align:center;">
+          <div style="font-size:22px;font-weight:700;color:#2563a8;">${d.acerto}%</div>
+          <div style="font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.4px;">Taxa de Acerto</div>
+        </div>
+      </div>
+      <div class="metric-row"><span class="metric-label">Operações</span><span class="metric-val">${d.ops} trades</span></div>
+      <div class="metric-row"><span class="metric-label">Ganhos / Perdas</span><span class="metric-val">${d.ganhos}G / ${d.perdas}P</span></div>
+      <div class="metric-row"><span class="metric-label">Maior Lucro</span><span class="metric-val verde">+${fmt(d.maiorLucro)}</span></div>
+      <div class="metric-row"><span class="metric-label">Maior Perda</span><span class="metric-val verm">${fmt(d.maiorPerda)}</span></div>
+      <div class="metric-row"><span class="metric-label">Média de Lucro</span><span class="metric-val verde">+R$ ${d.mediaLucro.toFixed(2).replace('.',',')}</span></div>
+      <div class="metric-row"><span class="metric-label">Média de Perda</span><span class="metric-val verm">-R$ ${Math.abs(d.mediaPerda).toFixed(2).replace('.',',')}</span></div>
+      <div class="metric-row"><span class="metric-label">Max Drawdown</span><span class="metric-val">${fmt(d.maxDD)}</span></div>
+      <div class="metric-row"><span class="metric-label">Custos</span><span class="metric-val">R$ ${d.custos.toFixed(2).replace('.',',')}</span></div>
+    </div>
+
+    <div class="chart-card" style="margin-bottom:20px;">
+      <div class="chart-title">Curva de Capital — ${d.label}</div>
+      <div style="height:160px;"><canvas id="infoChart"></canvas></div>
+    </div>
+
+    <div class="metrics-card" style="padding:0;overflow:hidden;">
+      <table>
+        <thead><tr>${colH.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${d.tableRows.map((r,i)=>`<tr>${r.map((c,ci)=>`<td style="color:${ci===3&&c.includes('-')?'#dc2626':ci===3?'#16a34a':'inherit'}">${c}</td>`).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  // Chart do painel info
+  if(infoChart) infoChart.destroy();
+  infoChart = new Chart(document.getElementById('infoChart'), {
+    type: 'line',
+    data: {
+      labels: d.chartLabels,
+      datasets: [{
+        data: d.chartData,
+        borderColor: '#2563a8',
+        backgroundColor: 'rgba(37,99,168,0.08)',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#2563a8',
+        fill: true,
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => `R$ ${ctx.parsed.y.toLocaleString('pt-BR')}` } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+        y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => 'R$'+v.toLocaleString('pt-BR'), font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function trocarPeriodo(p) {
+  periodoAtivo = p;
+  renderPainel(p);
+}
+
+// Inicializar
+renderPainel('DIA');
+</script>
+
 
   <!-- DISCLAIMER -->
   <div class="disclaimer">
